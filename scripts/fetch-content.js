@@ -27,11 +27,17 @@ async function main() {
 
   const { data } = await res.json();
 
-  if (!data || data.length === 0) {
-    console.warn('No galleries returned from Strapi. Writing empty galleries.json.');
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(OUT_FILE, '[]');
-    return;
+  // An empty response is treated as a failure, not "no content": failing the
+  // build makes Netlify keep the last good deploy instead of publishing a site
+  // with no art. Set ALLOW_EMPTY_CONTENT=true to build with no galleries anyway.
+  if (!Array.isArray(data) || data.length === 0) {
+    if (process.env.ALLOW_EMPTY_CONTENT === 'true') {
+      console.warn('No galleries returned from Strapi; ALLOW_EMPTY_CONTENT=true, writing empty galleries.json.');
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(OUT_FILE, '[]');
+      return;
+    }
+    throw new Error('Strapi returned no galleries; refusing to build an empty site (set ALLOW_EMPTY_CONTENT=true to override).');
   }
 
   const galleries = [];

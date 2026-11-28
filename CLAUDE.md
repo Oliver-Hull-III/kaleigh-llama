@@ -29,7 +29,7 @@ Personal art portfolio site for Kaleigh Llama (paintings, pet portraits, art sho
     └── src/api/gallery/
 ```
 
-Branches: **`master` is the production branch** — Netlify builds only `master`, so pushing to it deploys (same as McCurdy). `dev` was the historical working branch and is GitHub's default branch; as of 2026-11-15 both point at the same commit. Remote: `github.com/Oliver-Hull-III/kaleigh-llama`. There's also a stale `gh-pages` branch and many dependabot branches.
+Branches: **`master` is the production branch** — Netlify builds only `master`, so pushing to it deploys (same as McCurdy). `dev` was the historical working branch and is GitHub's default branch; as of 2026-11-15 both point at the same commit. Remote: `github.com/Oliver-Hull-III/kaleigh-llama`. There are also many dependabot branches.
 
 ---
 
@@ -79,7 +79,7 @@ Strapi (Pi :1337) ──webhook──▶ Netlify build hook ──▶ npm run bu
 
 - Reads are **unauthenticated**: the Strapi Public role has `find`/`findOne` on `gallery`. The script sends no token.
 - `Art.js` renders each gallery as a card with `ColumnsPhotoAlbum` (`columns` from the CMS) and a per-gallery lightbox. Image `src` goes through `netlifyImageUrl(src, { w })` → `/.netlify/images?url=…` (800px for the grid, 1920px for the lightbox).
-- Failure behavior: Strapi non-2xx → exit 1 → build fails, previous deploy stays live. Empty result → writes `[]` and the Art section renders nothing.
+- Failure behavior: Strapi non-2xx → exit 1 → build fails, previous deploy stays live. Empty result → also exit 1 (so a misconfigured/wiped CMS can't publish an empty site), unless `ALLOW_EMPTY_CONTENT=true`, which writes `[]`.
 - Downloads are **not cleaned between runs** — locally, renamed/deleted images linger in `public/images/<slug>/` (Netlify builds start clean, so production is fine).
 - Do not hand-edit or commit `src/data/galleries.json` or the generated `public/images/<slug>/` dirs. When adding a gallery with a new slug, add its directory to `.gitignore`.
 
@@ -201,7 +201,6 @@ curl -s -o /dev/null -w "%{http_code}\n" https://cms.mccurdycustomcarpentry.com/
 - Confirm a Strapi publish triggers a rebuild post-DNS-cutover (webhook + hook are configured; end-to-end not yet tested).
 - Consider switching GitHub's default branch from `dev` to `master` to match the production branch.
 - `public/_redirects` 301s `/about` and `/contact` to `/`, and with no SPA fallback `https://kaleighllama.com/art` returns 404 — likely unintended.
-- `package.json` still has a `gh-pages` `deploy`/`predeploy` script and `gh-pages` devDependency from before Netlify; `homepage` is set for GitHub Pages.
 - `src/utils/netlifyImage.js` has a leftover `console.log(fit)`.
 - Legacy committed images in `public/images/paintyourpup/` and `public/images/songs4bffs/` duplicate CMS content.
 - `fetch-content.js` never clears old downloads.
